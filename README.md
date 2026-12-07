@@ -198,7 +198,7 @@ See [Bootstrap](docs/bootstrap.md). Bootstrap does **not** provision hosted repo
 
 ### Release archives
 
-GitHub Releases publish versioned archives for Linux amd64, macOS amd64/arm64, and Windows amd64. Each release includes `checksums.txt`; packaged binaries report the embedded tag and source commit through `repoctl --version`. `v0.3.0` was published on 2026-10-24 from the reviewed commit `2213693597e5fe3915f685840fb75f8103a5191f` and independently verified under [release #218](https://github.com/hackelia-micrantha/repora/issues/218). The historical `v0.2.1` candidate was never published; `v0.2.0` remains a prior released baseline. The tagged changelog and [GitHub Release](https://github.com/hackelia-micrantha/repora/releases/tag/v0.3.0) define the supported surface of each version.
+Historical GitHub Releases contain versioned archives for Linux amd64, macOS amd64/arm64, and Windows amd64. New executable archives are no longer published; use the reviewed source tag and repository-owned Nix or local build contract. Each release includes `checksums.txt`; packaged binaries report the embedded tag and source commit through `repoctl --version`. `v0.3.0` was published on 2026-10-24 from the reviewed commit `2213693597e5fe3915f685840fb75f8103a5191f` and independently verified under [release #218](https://github.com/hackelia-micrantha/repora/issues/218). The historical `v0.2.1` candidate was never published; `v0.2.0` remains a prior released baseline. The tagged changelog and [GitHub Release](https://github.com/hackelia-micrantha/repora/releases/tag/v0.3.0) define the supported surface of each version.
 
 See [release installation and verification](docs/release.md) for target support, checksum commands, local reproduction, and rollback guidance.
 

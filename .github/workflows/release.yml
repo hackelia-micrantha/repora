@@ -23,8 +23,8 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
-      publish_tag:
-        description: Existing immutable tag to publish; leave empty for validation-only
+      qualification_tag:
+        description: Existing immutable tag to qualify; leave empty for development validation
         required: false
         type: string
 
@@ -41,7 +41,7 @@ env:
 jobs:
   validate:
     name: Validate release packages
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.publish_tag == '') }}
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.qualification_tag == '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -78,14 +78,14 @@ jobs:
 
       # Exercise the already-verified packaged Linux binary, never provider writes.
       - name: Public GitLab-to-GitHub status, plan and dry-run
-        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.publish_tag == '') }}
+        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.qualification_tag == '') }}
         run: |
           bash scripts/release/public-mirror-smoke.sh \
             dist/repoctl_0.0.0-validation_linux_amd64.tar.gz \
             artifacts/release/public-mirror-smoke
 
       - name: Retain non-secret public mirror acceptance evidence
-        if: ${{ always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.publish_tag == '')) }}
+        if: ${{ always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.qualification_tag == '')) }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: repoctl-public-mirror-smoke-${{ github.sha }}
@@ -93,36 +93,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
-      # Keep manually dispatched validation output reviewable without creating a GitHub Release.
-      - name: Upload validation-only distribution packages
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_tag == '' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: repoctl-validation-packages-${{ github.sha }}
-          path: |
-            dist/*.tar.gz
-            dist/*.zip
-            dist/checksums.txt
-          if-no-files-found: error
-          retention-days: 3
 
-  publish:
-    name: Publish tagged release
-    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish_tag != '') }}
+  qualify-tag:
+    name: Qualify tagged release
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.qualification_tag != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: write
     steps:
       - name: Checkout tagged source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.qualification_tag || github.ref }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Require immutable tag commit on main
         env:
-          DISPATCH_TAG: ${{ inputs.publish_tag }}
+          DISPATCH_TAG: ${{ inputs.qualification_tag }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             VERSION="$DISPATCH_TAG"
@@ -174,11 +161,3 @@ jobs:
       - name: Verify release packages
         run: make release-verify
 
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$VERSION" dist/* \
-            --verify-tag \
-            --title "$VERSION" \
-            --generate-notes

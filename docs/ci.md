@@ -182,14 +182,12 @@ Dependabot checks GitHub Actions and Go modules weekly in separate groups. Minor
 
 ## Release validation
 
-`.github/workflows/release.yml` runs package validation on pull requests that change the release boundary. Publication requires an existing semantic-version tag and can start either from a normal external `v*` tag push or from an explicit `workflow_dispatch` carrying `publish_tag`.
+`.github/workflows/release.yml` retains pull-request package validation and read-only exact-tag qualification through external tag push or manual `qualification_tag` input. It does not publish executable assets. `.github/workflows/release-tag.yml` retains its job-scoped `contents: write` solely for immutable source tag creation after the existing ancestry/changelog and duplicate-tag checks; it does not dispatch a publication workflow.
 
-`.github/workflows/release-tag.yml` is the preferred operator entrypoint. Its single privileged job has job-scoped `contents: write` and `actions: write`, requires an explicitly supplied release commit to be an exact full SHA, verifies that target is reachable from current `main`, validates the version heading from that target commit's own `CHANGELOG.md`, refuses existing tags, creates the tag without force, then explicitly dispatches `release.yml`. If the commit input is omitted, current `main` is used intentionally. Supplying the exact reviewed release commit is preferred so unrelated later changes on `main` cannot silently change the release target. The explicit dispatch is necessary because a tag push generated with the repository `GITHUB_TOKEN` does not itself recursively start another workflow.
+Pull-request validation builds packages twice, compares checksum manifests and verifies package contents. Tagged qualification re-resolves exact tag identity, main ancestry and changelog before building and verifying packages. Only non-secret smoke evidence is retained by the existing validation job.
 
-Pull-request validation builds the release packages twice and compares checksum manifests before running package verification. The publication job grants `contents: write` only to the publication boundary, re-resolves the checked-out tag commit, requires the matching changelog heading, rejects a tag commit that is not reachable from `main`, and verifies packages before calling GitHub Release publication.
-
-The complete release process and independent downloaded-asset verification are documented in [`release-checklist.md`](release-checklist.md).
+See [`release-checklist.md`](release-checklist.md).
 
 ## GitHub-specific checks
 
-CodeQL, vulnerability scanning, secret detection, dependency-license inventory, coverage artifacts, cross-platform CI, scheduled deep validation, and tagged release publication remain separate from `make check`. They are GitHub-hosted or intentionally isolated because they have different runtime, retention, permissions, and dependency characteristics.
+CodeQL, vulnerability scanning, secret detection, dependency-license inventory, coverage artifacts, cross-platform CI, scheduled deep validation, and tagged package qualification remain separate from `make check`. They are GitHub-hosted or intentionally isolated because they have different runtime, retention, permissions, and dependency characteristics.
