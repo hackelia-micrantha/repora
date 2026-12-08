@@ -2,11 +2,11 @@
 
 Status: Current
 
-Repora publishes versioned `repoctl` archives through GitHub Releases. `v0.1.0` established the first published mirror-controller baseline. Release archives are complete public Unix-style distributions: they contain the executable, man page, safe example configuration, public JSON schemas, license, and README. SHA-256 checksums cover every published archive. Standalone Nix packaging exposes the same public runtime/support surface as a separate repository-owned composition/install path documented in [`nix.md`](nix.md).
+Repora retains historical versioned `repoctl` archives in GitHub Releases. New executable binary releases are no longer published; use reviewed immutable source tags and the repository-owned build or Nix package. `v0.1.0` established the first published mirror-controller baseline. Release archives are complete public Unix-style distributions: they contain the executable, man page, safe example configuration, public JSON schemas, license, and README. SHA-256 checksums cover every published archive. Standalone Nix packaging exposes the same public runtime/support surface as a separate repository-owned composition/install path documented in [`nix.md`](nix.md).
 
 Release operators must follow [`release-checklist.md`](release-checklist.md). User-visible capability, compatibility, security, and release-process changes are curated in [`../CHANGELOG.md`](../CHANGELOG.md).
 
-## Supported release targets
+## Historical release targets and package qualification
 
 | Operating system | Architecture | Archive |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ The example configuration is intentionally non-secret. Runtime credentials and r
 
 ## Download and verify
 
-Download the archive for the required target and `checksums.txt` from the same GitHub Release.
+For an existing historical release, download the archive for the required target and `checksums.txt` from the same GitHub Release.
 
 On Linux:
 
@@ -92,7 +92,7 @@ Repora release artifacts ship only a safe example `repora.yaml`. The real operat
 
 Do not embed provider credentials, tokens, private keys, or sensitive host-specific state into release artifacts or Nix derivations. Git/SSH credential helpers, environment-scoped provider tokens, and other runtime credential mechanisms remain separate authority boundaries.
 
-A NixOS/Home Manager consumer should therefore pin the Repora release flake and independently manage the actual `repora.yaml` it wants to pass to the CLI. The public Repora repository owns distribution; the consuming host owns deployment and runtime authority.
+A NixOS/Home Manager consumer should therefore pin the Repora release flake and independently manage the actual `repora.yaml` it wants to pass to the CLI. The public Repora repository owns its source and package contract; the consuming host owns deployment and runtime authority.
 
 ## Release construction
 
@@ -106,22 +106,9 @@ The preferred release action is the manually dispatched `.github/workflows/relea
 
 If the commit input is omitted, the workflow uses current `main`. Supplying the exact reviewed release commit is preferred because `main` may advance after release validation without invalidating an already-reviewed ancestor.
 
-The workflow creates a lightweight immutable tag without force and explicitly dispatches `.github/workflows/release.yml` with that existing tag. The explicit dispatch is required because events generated with the repository `GITHUB_TOKEN` do not normally trigger another workflow from a resulting tag push. No PAT or additional release secret is required.
+The workflow creates a lightweight immutable tag without force and does not dispatch a binary publisher. Tags are source identities, not binary publication authority.
 
-An externally created trusted `v*` tag push remains supported and also starts `.github/workflows/release.yml`. The release workflow can therefore publish either from a normal tag-push event or from the explicit dispatch created by the tag workflow. In both cases it:
-
-1. checks out the tagged source with full history;
-2. validates the semantic-version tag and refuses publication unless the checked-out tag commit is an ancestor of `main`;
-3. uses the repository's pinned Go 1.26.11 toolchain and verifies compiler build metadata for each released target;
-4. derives the source timestamp from the tagged commit;
-5. cross-compiles with `CGO_ENABLED=0`, `-trimpath`, and VCS auto-stamping disabled;
-6. injects the tag and exact tagged source commit through linker flags;
-7. creates normalized archives containing `repoctl`, `LICENSE`, `README.md`, `repoctl(1)`, the safe example configuration, and all checked-in public `*.schema.json` contracts;
-8. generates `checksums.txt`;
-9. verifies every checksum, required archive member, public schema member, Linux executable, and embedded version; and
-10. publishes files to a GitHub Release only after successful verification.
-
-A manual dispatch of `release.yml` with no `publish_tag` remains validation-only. Supplying `publish_tag` is publication-capable only for an already-existing immutable tag whose checked-out source satisfies the same main-ancestry and package-verification checks.
+A trusted external `v*` tag push or an explicit manual `release.yml` dispatch with `qualification_tag` can qualify an existing immutable tag. The read-only job verifies main ancestry, changelog identity, pinned compiler metadata, deterministic source timestamp, package contents, checksums and embedded version. The revised workflow does not upload the built executables or create a release. For existing older tags, dispatch the revised read-only workflow from a reviewed branch containing this change and provide the exact existing tag as `qualification_tag`; do not dispatch or rerun the old publisher at a historical ref. Historical workflow definitions and publication permissions remain subject to separate operational verification. A manual dispatch with the input omitted validates development packages.
 
 Pull requests that change the release boundary run the same package and verification scripts with validation metadata but receive only read permissions and cannot publish a release. Validation builds the packages twice and requires identical checksum manifests. Changes to the packaged man page, example configuration, or public schemas are themselves release-boundary changes and trigger that validation.
 
@@ -129,13 +116,12 @@ Repository administrators should protect release tags so only the intended relea
 
 ## Release notes and changelog
 
-The release workflow uses GitHub-generated notes for commit/contributor detail. Before creating a tag, the release manager must:
+The curated changelog is authoritative for source-tag release notes. Before creating a tag, the release manager must:
 
 1. move applicable entries from `CHANGELOG.md`'s Unreleased section to `## [<version>] - YYYY-MM-DD`;
 2. state which merged capabilities become supported surface in that tag;
 3. review operator impact, compatibility, security, and known limitations;
-4. compare generated release notes with the curated changelog; and
-5. add missing upgrade, limitation, or security context to the published release description.
+4. record upgrade, limitation, and security context in the reviewed changelog.
 
 Generated notes are not compatibility authority. The changelog is the curated user-facing record, and a feature being merged on `main` is not by itself a release decision.
 

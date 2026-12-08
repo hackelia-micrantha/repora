@@ -26,7 +26,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      actions: write
     steps:
       - name: Checkout main
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -92,7 +91,3 @@ jobs:
           git tag "$VERSION" "$TARGET_SHA"
           git push origin "refs/tags/$VERSION"
 
-      - name: Dispatch release publication
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run release.yml --ref main -f publish_tag="$VERSION"
