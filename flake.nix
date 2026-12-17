@@ -22,10 +22,10 @@
       # snapshot. The original Nixpkgs compiler is vulnerable (Go 1.26.5).
       patchedGoFor = pkgs:
         pkgs.go_1_26.overrideAttrs (_: {
-          version = "1.26.11";
+          version = "1.26.12";
           src = pkgs.fetchurl {
-            url = "https://go.dev/dl/go1.26.11.src.tar.gz";
-            hash = "sha256-1EEBsP8n7SpMda1GwXucdDWSCeLrLKfJ32y0/baOGWk=";
+            url = "https://go.dev/dl/go1.26.12.src.tar.gz";
+            hash = "sha256-e6hJwtfQxIXHm+RGcKNpMQbmwWrbNz2NUPkvW9EAPAE=";
           };
         });
       patchedGoModuleFor = pkgs:
@@ -146,7 +146,7 @@
             repoctl --help > "$out/help.txt"
             repoctl --version > "$out/version.txt"
             go version -m "$(command -v repoctl)" > "$out/compiler.txt"
-            grep -F "go1.26.11" "$out/compiler.txt"
+            grep -F "go1.26.12" "$out/compiler.txt"
             test -f "${self.packages.${system}.repora}/share/man/man1/repoctl.1.gz"
             test -f "${self.packages.${system}.repora}/share/repora/examples/repora.yaml"
             test -n "$(find "${self.packages.${system}.repora}/share/repora/schemas" -type f -name '*.schema.json' -print -quit)"
