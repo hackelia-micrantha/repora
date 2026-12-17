@@ -91,6 +91,15 @@ func (Client) EnsureMirror(path, canonicalURL string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("create mirror cache: %w", err)
 	}
+	// Resolve Git's URL rewriting without contacting the remote.
+	effective, err := output("", "ls-remote", "--get-url", "--", canonicalURL)
+	if err != nil {
+		return fmt.Errorf("cannot verify clone destination: %w", err)
+	}
+	if canonicalURL == "" || strings.ContainsAny(canonicalURL, "\r\n\x00") ||
+		effective != canonicalURL+"\n" {
+		return fmt.Errorf("effective clone destination differs from configured endpoint; inspect local Git URL settings")
+	}
 	if err := run("", "clone", "--mirror", canonicalURL, path); err != nil {
 		if cleanupErr := removeMirrorPath(path); cleanupErr != nil {
 			return fmt.Errorf("clone mirror: %w; cleanup incomplete mirror: %v", err, cleanupErr)
@@ -144,9 +153,46 @@ func isValidMirror(path string) (bool, error) {
 
 func (Client) ConfigureRemote(repoPath, name, url string) error {
 	if err := run(repoPath, "remote", "get-url", name); err == nil {
-		return run(repoPath, "remote", "set-url", name, url)
+		if err := run(repoPath, "remote", "set-url", name, url); err != nil {
+			return err
+		}
+	} else if err := run(repoPath, "remote", "add", name, url); err != nil {
+		return err
 	}
-	return run(repoPath, "remote", "add", name, url)
+	return validateRemoteDestination(repoPath, name, url)
+}
+
+// validateRemoteDestination verifies both effective URL lists, including Git
+// URL rewrites and separate push URLs. Never reflect unexpected URLs in errors.
+func validateRemoteDestination(repoPath, name, expected string) error {
+	if expected == "" || strings.ContainsAny(expected, "\r\n\x00") {
+		return fmt.Errorf("invalid expected remote destination")
+	}
+	for _, direction := range []string{"fetch", "push"} {
+		args := []string{"remote", "get-url", "--all"}
+		if direction == "push" {
+			args = append(args, "--push")
+		}
+		actual, err := output(repoPath, append(args, "--", name)...)
+		if err != nil {
+			return fmt.Errorf("cannot verify effective remote %s destination", direction)
+		}
+		// Compare the complete list, not just its first entry.
+		if actual != expected+"\n" {
+			return fmt.Errorf("effective remote %s destination differs from configured endpoint; inspect local Git URL settings", direction)
+		}
+	}
+	return nil
+}
+
+// Recheck before mutation in case a cached push URL or rewrite changed after
+// observation. The cache and its configured fetch URL remain operator-trusted.
+func validateConfiguredRemoteDestination(repoPath, name string) error {
+	raw, err := output(repoPath, "config", "--null", "--get-all", "remote."+name+".url")
+	if err != nil || strings.Count(raw, "\x00") != 1 || !strings.HasSuffix(raw, "\x00") {
+		return fmt.Errorf("cannot verify a single configured remote destination")
+	}
+	return validateRemoteDestination(repoPath, name, strings.TrimSuffix(raw, "\x00"))
 }
 
 func (Client) Fetch(repoPath, name string) error {
@@ -170,6 +216,9 @@ func (Client) RevParseShort(repoPath, rev string) (string, error) {
 }
 
 func (Client) PushMirror(repoPath, remote string) error {
+	if err := validateConfiguredRemoteDestination(repoPath, remote); err != nil {
+		return err
+	}
 	return run(repoPath, "push", "--mirror", remote)
 }
 
@@ -195,11 +244,17 @@ func (Client) ResolveRemoteHeadBranch(repoPath, remote string) (string, error) {
 }
 
 func (Client) PushBranch(repoPath, remote, srcRef, dstBranch string) error {
+	if err := validateConfiguredRemoteDestination(repoPath, remote); err != nil {
+		return err
+	}
 	refspec := srcRef + ":refs/heads/" + dstBranch
 	return run(repoPath, "push", remote, refspec)
 }
 
 func (Client) ForcePushBranchWithLease(repoPath, remote, srcRef, dstBranch, expectedOldOID string) error {
+	if err := validateConfiguredRemoteDestination(repoPath, remote); err != nil {
+		return err
+	}
 	lease := "--force-with-lease=refs/heads/" + dstBranch + ":" + expectedOldOID
 	refspec := srcRef + ":refs/heads/" + dstBranch
 	return run(repoPath, "push", remote, lease, refspec)

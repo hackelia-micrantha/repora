@@ -69,6 +69,8 @@ GitHub and GitLab endpoints may temporarily provide `url` instead of `path` wher
 
 Configuration validation checks provider presence, endpoint ambiguity, role support, and provider-relative path shape. URL construction happens only when status processing prepares Git remotes. Resolver errors identify provider, path, and transport without including credentials.
 
+Repora rejects a new clone whose effective fetch URL differs from its resolved endpoint. When preparing cache remotes, it requires exactly one effective fetch URL and one effective push URL, both matching the resolved endpoint. Stale push URLs, additional URLs, or effective URL rewrites that change the destination fail closed; Repora does not silently remove operator-defined overrides. Push operations recheck the configured fetch and effective push destinations. The operator must use a trusted, exclusively controlled cache and Git/OpenSSH configuration; these checks do not authenticate the credential principal or protect against concurrent malicious local configuration changes.
+
 Bitbucket runtime URLs are credential-free. Credentials remain external to `repora.yaml`, status, plans, execution records, journals, and diagnostics.
 
 Custom provider base URLs, Bitbucket SSH, Bitbucket Server/Data Center, and removal of remaining GitHub/GitLab legacy URL support are separate future work.

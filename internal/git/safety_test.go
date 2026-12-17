@@ -108,12 +108,12 @@ func writeFailingCloneGit(t *testing.T, binDir string) {
 	if runtime.GOOS == "windows" {
 		writeWindowsFakeGit(t, binDir, `package main
 import ("fmt"; "os")
-func main(){ if len(os.Args)>4 { _=os.MkdirAll(os.Args[4],0700) }; fmt.Fprintln(os.Stderr,"https://user:secret@example.invalid/failure"); os.Exit(1) }
+func main(){ if len(os.Args)>4 && os.Args[1]=="ls-remote" && os.Args[2]=="--get-url" { fmt.Println(os.Args[4]); return }; if len(os.Args)>4 { _=os.MkdirAll(os.Args[4],0700) }; fmt.Fprintln(os.Stderr,"https://user:secret@example.invalid/failure"); os.Exit(1) }
 `)
 		return
 	}
 	path := filepath.Join(binDir, "git")
-	data := []byte("#!/bin/sh\nmkdir -p \"$4\"\necho 'https://user:secret@example.invalid/failure' >&2\nexit 1\n")
+	data := []byte("#!/bin/sh\nif [ \"$1\" = ls-remote ] && [ \"$2\" = --get-url ]; then echo \"$4\"; exit 0; fi\nmkdir -p \"$4\"\necho 'https://user:secret@example.invalid/failure' >&2\nexit 1\n")
 	if err := os.WriteFile(path, data, 0o700); err != nil {
 		t.Fatalf("write fake git: %v", err)
 	}
