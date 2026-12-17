@@ -25,7 +25,7 @@ Repora does not provide arbitrary repository-file mutation, provider provisionin
 
 ## Git-ref reconciliation domain
 
-For each repository entry Repora supports one GitLab canonical and one or more GitHub, GitLab, or Bitbucket Cloud mirrors, provider/path identity, runtime HTTPS resolution, default-branch-only policy, independent mirror status, exact reconciliation artifact v2, complete stale/OID preflight, sequential independent mirror mutation, reviewed force-with-lease overwrites, per-target apply v3 outcomes, immutable execution evidence, and bounded repository concurrency.
+For each repository entry Repora supports one GitLab canonical and one or more GitHub, GitLab, or Bitbucket Cloud mirrors, provider/path identity, runtime HTTPS resolution by default with opt-in GitHub/GitLab SSH, default-branch-only policy, independent mirror status, exact reconciliation artifact v2, complete stale/OID preflight, sequential independent mirror mutation, reviewed force-with-lease overwrites, per-target apply v3 outcomes, immutable execution evidence, and bounded repository concurrency.
 
 It does not provide tags, non-default branches, deleted-ref reconciliation, provider provisioning, rollback, or cross-remote transactions.
 

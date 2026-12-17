@@ -37,7 +37,7 @@ The choice is pragmatic rather than ideological. Repora delegates Git protocol a
 - provider-relative canonical and mirror topology;
 - one or more GitHub, GitLab, or Bitbucket Cloud mirrors with stable `provider:path` identity;
 - bounded single-mirror legacy URL compatibility;
-- runtime HTTPS resolution and system Git authentication;
+- runtime HTTPS resolution by default, opt-in GitHub/GitLab SSH, and system Git authentication;
 - independent per-mirror `EQUAL`, `BEHIND`, `AHEAD`, `DIVERGED`, and `ERROR` status;
 - closed ref-policy v1: default branch only and explicit destructive authorization;
 - exact reconciliation artifact v2 across every required mirror action;
@@ -179,7 +179,7 @@ See [Bootstrap](docs/bootstrap.md). Bootstrap does **not** provision hosted repo
 ## Current limitations
 
 - GitLab canonical repositories only;
-- built-in GitHub, GitLab, and Bitbucket Cloud HTTPS transport bases only;
+- built-in GitHub, GitLab, and Bitbucket Cloud HTTPS bases, with opt-in SSH for GitHub and GitLab only;
 - default branch only;
 - mirrors execute sequentially inside one repository;
 - no tags, wildcard refs, deleted-ref reconciliation, or complete ref inventory;

@@ -33,7 +33,7 @@ At runtime, the default HTTPS resolver produces:
 - `https://github.com/hackelia-micrantha/anthesis.git`
 - `https://bitbucket.org/micrantha/anthesis.git`
 
-GitHub and GitLab also have built-in SSH bases. Bitbucket Cloud support is intentionally HTTPS-only in this slice so authentication remains delegated to system Git credential helpers without adding app-password, token, or OAuth lifecycle state to Repora.
+GitHub and GitLab support opt-in SSH via endpoint `transport: ssh`; omission keeps HTTPS as the runtime default. Explicit `transport: https` is also supported. Explicit selection requires provider/path form, not legacy URLs. SSH paths reject shell-significant characters, traversal and option-like prefixes. System Git/OpenSSH identity, host-key trust and noninteractive behavior remain operator prerequisites. Bitbucket Cloud remains HTTPS-only.
 
 ## Provider matrix
 
