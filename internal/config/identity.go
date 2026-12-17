@@ -3,8 +3,41 @@ package config
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 )
+
+var sshPathPattern = regexp.MustCompile(`^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$`)
+
+// ValidateTransport validates an explicit transport selection without changing identity.
+func (e Endpoint) ValidateTransport() error {
+	if e.Transport == "" {
+		return nil
+	}
+	if strings.TrimSpace(e.Path) == "" || strings.TrimSpace(e.URL) != "" {
+		return fmt.Errorf("explicit transport requires provider/path identity")
+	}
+	switch e.Transport {
+	case "https":
+		return nil
+	case "ssh":
+		if e.Provider != "github" && e.Provider != "gitlab" {
+			return fmt.Errorf("ssh transport is supported only for github and gitlab")
+		}
+		return e.ValidateSSHPath()
+	default:
+		return fmt.Errorf("unsupported transport; expected https or ssh")
+	}
+}
+
+// ValidateSSHPath rejects ambiguous or shell-significant repository paths.
+func (e Endpoint) ValidateSSHPath() error {
+	if !sshPathPattern.MatchString(e.Path) || strings.HasPrefix(e.Path, "-") {
+		return fmt.Errorf("ssh repository path contains unsafe characters")
+	}
+	_, err := validateRepositoryPath(e.Path)
+	return err
+}
 
 // RepositoryPath returns the safe provider-relative identity path for an
 // endpoint. Preferred path configuration is returned directly; bounded legacy

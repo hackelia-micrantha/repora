@@ -45,6 +45,13 @@ func DefaultResolver(kind Kind) Resolver {
 }
 
 func (r Resolver) Resolve(endpoint config.Endpoint) (ResolvedRemote, error) {
+	if err := endpoint.ValidateTransport(); err != nil {
+		return ResolvedRemote{}, fmt.Errorf("resolve endpoint transport: %w", err)
+	}
+	kind := r.Transport
+	if endpoint.Transport != "" {
+		kind = Kind(endpoint.Transport)
+	}
 	provider := strings.TrimSpace(endpoint.Provider)
 	rawPath := strings.TrimSpace(endpoint.Path)
 	path := strings.Trim(rawPath, "/")
@@ -73,7 +80,7 @@ func (r Resolver) Resolve(endpoint config.Endpoint) (ResolvedRemote, error) {
 	}
 
 	var resolvedURL string
-	switch r.Transport {
+	switch kind {
 	case HTTPS:
 		if definition.HTTPSBase == "" {
 			return ResolvedRemote{}, fmt.Errorf("resolve %s/%s: provider has no https base", provider, path)
@@ -83,12 +90,15 @@ func (r Resolver) Resolve(endpoint config.Endpoint) (ResolvedRemote, error) {
 		if definition.SSHBase == "" {
 			return ResolvedRemote{}, fmt.Errorf("resolve %s/%s: provider has no ssh base", provider, path)
 		}
+		if err := endpoint.ValidateSSHPath(); err != nil {
+			return ResolvedRemote{}, err
+		}
 		resolvedURL = definition.SSHBase + ensureGitSuffix(path)
 	default:
-		return ResolvedRemote{}, fmt.Errorf("resolve %s/%s: unsupported transport %q", provider, path, r.Transport)
+		return ResolvedRemote{}, fmt.Errorf("resolve %s/%s: unsupported transport %q", provider, path, kind)
 	}
 
-	return ResolvedRemote{Provider: provider, Path: path, URL: resolvedURL, Transport: r.Transport}, nil
+	return ResolvedRemote{Provider: provider, Path: path, URL: resolvedURL, Transport: kind}, nil
 }
 
 func (r Resolver) resolveLegacyURL(provider, raw string) (ResolvedRemote, error) {

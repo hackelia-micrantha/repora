@@ -46,9 +46,10 @@ type ReadmeArtifact struct {
 }
 
 type Endpoint struct {
-	Provider string `json:"provider" yaml:"provider"`
-	Path     string `json:"path,omitempty" yaml:"path,omitempty"`
-	URL      string `json:"url,omitempty" yaml:"url,omitempty"`
+	Provider  string `json:"provider" yaml:"provider"`
+	Path      string `json:"path,omitempty" yaml:"path,omitempty"`
+	URL       string `json:"url,omitempty" yaml:"url,omitempty"`
+	Transport string `json:"transport,omitempty" yaml:"transport,omitempty"`
 }
 
 func (r Repo) DurableID() string {
@@ -225,6 +226,9 @@ func validateEndpoint(endpoint Endpoint, role, repoID string) error {
 	urlSet := rawURL != ""
 	if pathSet == urlSet {
 		return fmt.Errorf("%s must define exactly one of path or legacy url for repo %q", role, repoID)
+	}
+	if err := endpoint.ValidateTransport(); err != nil {
+		return fmt.Errorf("%s transport for repo %q: %w", role, repoID, err)
 	}
 	if urlSet && containsURLCredentials(rawURL) {
 		return fmt.Errorf("%s legacy url must not contain credentials for repo %q", role, repoID)

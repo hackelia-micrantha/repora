@@ -33,7 +33,7 @@ repos:
         destructive: require-force
 ```
 
-The runtime derives credential-free HTTPS remotes immediately before Git operations. Authentication remains delegated to system Git and credential helpers.
+The runtime derives credential-free HTTPS remotes by default. GitHub and GitLab endpoints may select `transport: ssh` or explicitly select `transport: https`. Explicit selection requires provider/path form. System Git handles authentication. Transport does not change provider/path identity or reconciliation artifact v2; qualify the actual operator route separately.
 
 ## Provider matrix
 
@@ -148,7 +148,7 @@ Implemented:
 - stable provider/path identity through status, planning, execution, results, and journals;
 - default-branch-only closed ref policy;
 - sequential independent mirror mutation with force-with-lease;
-- runtime HTTPS resolution;
+- runtime HTTPS resolution by default, with opt-in SSH for GitHub and GitLab;
 - bounded GitHub/GitLab single-mirror legacy URL compatibility.
 
 Not implemented:
@@ -157,6 +157,6 @@ Not implemented:
 - Bitbucket SSH, Server, or Data Center;
 - tags, non-default branches, wildcard refs, or deleted-ref reconciliation;
 - provider provisioning;
-- custom provider bases or user-selectable transport;
+- custom provider bases or arbitrary transport protocols;
 - concurrent mirror mutation;
 - automatic rollback or hosted control-plane behavior.
