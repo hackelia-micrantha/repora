@@ -24,15 +24,14 @@ func ExecuteWithBindings(repoPath string, artifact planartifact.Artifact, git Gi
 	var joined error
 	failed := 0
 	for i, action := range planned.Actions {
-		sourceRemote := bindings.SourceRemote
 		targetRemote := bindings.TargetRemotes[stableTargetID(action.Target)]
-		sourceRef := remoteTrackingRef(sourceRemote, action.Source.Branch)
+		sourceRef := action.ExpectedSource
 
 		var actionErr error
 		if action.Force {
 			actionErr = git.ForcePushBranchWithLease(repoPath, targetRemote, sourceRef, action.Target.Branch, action.ExpectedOldTarget)
 		} else {
-			actionErr = git.PushBranch(repoPath, targetRemote, sourceRef, action.Target.Branch)
+			actionErr = git.PushBranch(repoPath, targetRemote, sourceRef, action.Target.Branch, action.ExpectedOldTarget)
 		}
 		if actionErr != nil {
 			failed++

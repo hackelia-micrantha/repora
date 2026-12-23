@@ -16,7 +16,7 @@ import (
 // plans safely. Reference reads are used only to reject stale plan input.
 type Git interface {
 	ResolveRevision(repoPath, rev string) (string, error)
-	PushBranch(repoPath, remote, srcRef, dstBranch string) error
+	PushBranch(repoPath, remote, sourceOID, dstBranch, expectedOldOID string) error
 	ForcePushBranchWithLease(repoPath, remote, srcRef, dstBranch, expectedOldOID string) error
 }
 
@@ -114,12 +114,12 @@ func executePlan(repoPath string, planned plan.ReconciliationPlan, git Git) (Res
 	}
 
 	for i, action := range planned.Actions {
-		srcRef := remoteTrackingRef(action.Source.Name, action.Source.Branch)
+		srcRef := action.ExpectedSource
 		var err error
 		if action.Force {
 			err = git.ForcePushBranchWithLease(repoPath, action.Target.Name, srcRef, action.Target.Branch, action.ExpectedOldTarget)
 		} else {
-			err = git.PushBranch(repoPath, action.Target.Name, srcRef, action.Target.Branch)
+			err = git.PushBranch(repoPath, action.Target.Name, srcRef, action.Target.Branch, action.ExpectedOldTarget)
 		}
 		if err != nil {
 			result.Actions[i].Outcome = OutcomeFailed

@@ -81,7 +81,7 @@ func TestPushRejectsDestinationDriftBeforeGitPush(t *testing.T) {
 			var err error
 			switch mode {
 			case "branch":
-				err = client.PushBranch(path, "mirror", "refs/heads/main", "main")
+				err = client.PushBranch(path, "mirror", strings.Repeat("1", 40), "main", strings.Repeat("2", 40))
 			case "lease":
 				err = client.ForcePushBranchWithLease(path, "mirror", "refs/heads/main", "main", strings.Repeat("0", 40))
 			case "mirror":

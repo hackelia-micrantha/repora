@@ -114,8 +114,8 @@ type partialExecutionGit struct {
 	failErr    error
 }
 
-func (g *partialExecutionGit) PushBranch(repoPath, remote, srcRef, dstBranch string) error {
-	g.fakeGit.PushBranch(repoPath, remote, srcRef, dstBranch)
+func (g *partialExecutionGit) PushBranch(repoPath, remote, srcRef, dstBranch, expectedOldOID string) error {
+	g.fakeGit.PushBranch(repoPath, remote, srcRef, dstBranch, expectedOldOID)
 	if remote == g.failRemote {
 		if g.failErr != nil {
 			return g.failErr

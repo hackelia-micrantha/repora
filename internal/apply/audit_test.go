@@ -151,8 +151,8 @@ type failingPushGit struct {
 	err error
 }
 
-func (g *failingPushGit) PushBranch(repoPath, remote, srcRef, dstBranch string) error {
-	g.fakeGit.PushBranch(repoPath, remote, srcRef, dstBranch)
+func (g *failingPushGit) PushBranch(repoPath, remote, srcRef, dstBranch, expectedOldOID string) error {
+	g.fakeGit.PushBranch(repoPath, remote, srcRef, dstBranch, expectedOldOID)
 	return g.err
 }
 

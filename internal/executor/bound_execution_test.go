@@ -40,6 +40,11 @@ func TestExecuteWithBindingsContinuesAfterRuntimeFailure(t *testing.T) {
 	if len(git.pushCalls) != 3 {
 		t.Fatalf("push calls = %#v, want every mirror attempted", git.pushCalls)
 	}
+	for _, call := range git.pushCalls {
+		if call.srcRef != testSourceOID || call.expectedOldOID != testTargetOID {
+			t.Fatalf("unbound push: %#v", call)
+		}
+	}
 	if git.pushCalls[0].remote != "mirror-0" || git.pushCalls[1].remote != "mirror-1" || git.pushCalls[2].remote != "mirror-2" {
 		t.Fatalf("push order = %#v, want deterministic runtime bindings", git.pushCalls)
 	}
@@ -75,7 +80,7 @@ func TestExecuteWithBindingsForcedActionUsesCurrentAliasAndLease(t *testing.T) {
 		t.Fatalf("force/push calls = %#v/%#v, want one lease-protected action", git.forceCalls, git.pushCalls)
 	}
 	call := git.forceCalls[0]
-	if call.remote != "mirror-3" || call.srcRef != "refs/remotes/canonical/main" || call.expectedOldOID != testTargetOID {
+	if call.remote != "mirror-3" || call.srcRef != testSourceOID || call.expectedOldOID != testTargetOID {
 		t.Fatalf("force call = %#v, want current alias and reviewed lease", call)
 	}
 	if !got.AllApplied() || got.Actions[0].AfterOID != testSourceOID {
