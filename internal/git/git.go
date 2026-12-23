@@ -243,12 +243,36 @@ func (Client) ResolveRemoteHeadBranch(repoPath, remote string) (string, error) {
 	return ref, nil
 }
 
-func (Client) PushBranch(repoPath, remote, srcRef, dstBranch string) error {
+// PushBranch binds a non-destructive action to both reviewed commits. A lease
+// alone permits rewrites, so prove ancestry independently of the plan's force bit.
+func (Client) PushBranch(repoPath, remote, sourceOID, dstBranch, expectedOldOID string) error {
 	if err := validateConfiguredRemoteDestination(repoPath, remote); err != nil {
 		return err
 	}
-	refspec := srcRef + ":refs/heads/" + dstBranch
-	return run(repoPath, "push", remote, refspec)
+	if sourceOID == expectedOldOID {
+		return fmt.Errorf("expected a strict fast-forward")
+	}
+	// Ignore synthetic ancestry from local replacement objects and grafts.
+	_, err := outputBytesWithInput(repoPath, nil, []gitEnvOverride{{Key: "GIT_GRAFT_FILE", Value: os.DevNull}},
+		"--no-replace-objects", "-c", "core.commitGraph=false", "merge-base", "--is-ancestor", expectedOldOID, sourceOID)
+	if err != nil {
+		return fmt.Errorf("cannot prove fast-forward: %w", err)
+	}
+	dst := "refs/heads/" + dstBranch
+	// Git tries ref names before object IDs in a push refspec. The ^0
+	// suffix forces a commit expression even if a tag is named after the OID.
+	refspec := sourceOID + "^0:" + dst
+	out, err := output(repoPath, "--no-replace-objects", "push", "--porcelain", "--no-follow-tags", "--recurse-submodules=no", "--force-with-lease="+dst+":"+expectedOldOID, "--", remote, refspec)
+	if err != nil {
+		return err
+	}
+	// Git exits successfully for an already-current destination even with a stale lease.
+	for _, line := range strings.Split(out, "\n") {
+		if strings.HasPrefix(line, " \t"+refspec+"\t") {
+			return nil
+		}
+	}
+	return fmt.Errorf("fast-forward not confirmed for %s; re-observe before retrying", dst)
 }
 
 func (Client) ForcePushBranchWithLease(repoPath, remote, srcRef, dstBranch, expectedOldOID string) error {
@@ -256,8 +280,8 @@ func (Client) ForcePushBranchWithLease(repoPath, remote, srcRef, dstBranch, expe
 		return err
 	}
 	lease := "--force-with-lease=refs/heads/" + dstBranch + ":" + expectedOldOID
-	refspec := srcRef + ":refs/heads/" + dstBranch
-	return run(repoPath, "push", remote, lease, refspec)
+	refspec := srcRef + "^0:refs/heads/" + dstBranch
+	return run(repoPath, "--no-replace-objects", "push", "--no-follow-tags", "--recurse-submodules=no", lease, "--", remote, refspec)
 }
 
 func run(repoPath string, args ...string) error {

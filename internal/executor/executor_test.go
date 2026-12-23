@@ -19,9 +19,10 @@ type fakeGit struct {
 	resolveErrs   map[string]error
 	resolveCalls  []string
 	pushCalls     []struct {
-		remote    string
-		srcRef    string
-		dstBranch string
+		remote         string
+		srcRef         string
+		dstBranch      string
+		expectedOldOID string
 	}
 	forceCalls []struct {
 		remote         string
@@ -47,12 +48,13 @@ func (f *fakeGit) ResolveRevision(_ string, rev string) (string, error) {
 	return testTargetOID, nil
 }
 
-func (f *fakeGit) PushBranch(_ string, remote, srcRef, dstBranch string) error {
+func (f *fakeGit) PushBranch(_ string, remote, srcRef, dstBranch, expectedOldOID string) error {
 	f.pushCalls = append(f.pushCalls, struct {
-		remote    string
-		srcRef    string
-		dstBranch string
-	}{remote: remote, srcRef: srcRef, dstBranch: dstBranch})
+		remote         string
+		srcRef         string
+		dstBranch      string
+		expectedOldOID string
+	}{remote: remote, srcRef: srcRef, dstBranch: dstBranch, expectedOldOID: expectedOldOID})
 	return f.pushErrs[len(f.pushCalls)-1]
 }
 
@@ -76,7 +78,7 @@ func TestExecuteConsumesArtifactAndUsesPlannedArguments(t *testing.T) {
 		t.Fatalf("push calls = %#v, want one", git.pushCalls)
 	}
 	call := git.pushCalls[0]
-	if call.remote != "mirror" || call.srcRef != "refs/remotes/canonical/main" || call.dstBranch != "main" {
+	if call.remote != "mirror" || call.srcRef != testSourceOID || call.dstBranch != "main" || call.expectedOldOID != testTargetOID {
 		t.Fatalf("push call = %#v, want planned arguments", call)
 	}
 	if len(got.Actions) != 1 || got.Actions[0].Index != 0 || got.Actions[0].Outcome != OutcomeApplied || !got.AllApplied() {
@@ -94,7 +96,7 @@ func TestExecuteForcedPushUsesArtifactLease(t *testing.T) {
 		t.Fatalf("force calls = %#v, want one", git.forceCalls)
 	}
 	call := git.forceCalls[0]
-	if call.remote != "mirror" || call.srcRef != "refs/remotes/canonical/main" || call.dstBranch != "main" || call.expectedOldOID != testTargetOID {
+	if call.remote != "mirror" || call.srcRef != testSourceOID || call.dstBranch != "main" || call.expectedOldOID != testTargetOID {
 		t.Fatalf("force call = %#v, want planned arguments", call)
 	}
 	if !got.AllApplied() {

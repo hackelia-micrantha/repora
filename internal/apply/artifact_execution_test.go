@@ -26,7 +26,7 @@ func TestExecuteArtifactUsesProvidedActionWithoutReplanning(t *testing.T) {
 		t.Fatalf("push calls = %#v, want one exact artifact push", git.pushBranchCalls)
 	}
 	call := git.pushBranchCalls[0]
-	if call.srcRef != "refs/remotes/canonical/main" || call.dstBranch != "main" {
+	if call.srcRef != testOID || call.dstBranch != "main" {
 		t.Fatalf("push call = %#v, want artifact branches", call)
 	}
 	if len(got.Actions) != 1 || got.Actions[0].Source != "canonical/main" || got.Actions[0].Target != "github/main" {

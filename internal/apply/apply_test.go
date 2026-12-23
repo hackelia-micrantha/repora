@@ -37,7 +37,7 @@ func (f *fakeGit) ResolveRevision(repoPath, rev string) (string, error) {
 	return testOID, nil
 }
 
-func (f *fakeGit) PushBranch(repoPath, remote, srcRef, dstBranch string) error {
+func (f *fakeGit) PushBranch(repoPath, remote, srcRef, dstBranch, expectedOldOID string) error {
 	f.pushBranchCalls = append(f.pushBranchCalls, struct {
 		remote    string
 		srcRef    string
@@ -208,7 +208,7 @@ func TestExecuteForcedApplyUsesReportedPlanArguments(t *testing.T) {
 	}
 	action := got.Actions[0]
 	call := git.forcePushBranchWithLeaseCalls[0]
-	if action.Source != strings.TrimPrefix(call.srcRef, "refs/remotes/") || action.Target != "github/"+call.dstBranch || action.ExpectedOldTarget != call.expectedOldOID || !action.Force {
+	if action.Source != "canonical/main" || call.srcRef != testOID || action.Target != "github/"+call.dstBranch || action.ExpectedOldTarget != call.expectedOldOID || !action.Force {
 		t.Fatalf("reported action = %#v, execution call = %#v, want identical plan arguments", action, call)
 	}
 }
