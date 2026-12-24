@@ -86,13 +86,35 @@ func TestReviewedPlanRejectsAmbiguity(t *testing.T) {
 	}
 }
 
+func TestReviewedPlanRequiresExplicitActionFields(t *testing.T) {
+	raw := string(samplePlan(t))
+	start := strings.Index(raw, `"force": false`)
+	end := strings.Index(raw, `"reason": "behind"`)
+	if start < 0 || end <= start {
+		t.Fatal("unexpected sample action fields")
+	}
+	for _, fields := range []string{
+		`"force": true, "Force": false, "reason": "behind"`,
+		`"FORCE": false, "reason": "behind"`,
+		`"force": null, "reason": "behind"`,
+		`"force": false, "reason": null`,
+		`"reason": "behind"`,
+		`"force": false`,
+	} {
+		candidate := raw[:start] + fields + raw[end+len(`"reason": "behind"`):]
+		if _, err := ParseReviewedPlan([]byte(candidate), true); err == nil {
+			t.Errorf("accepted invalid action fields %s", fields)
+		}
+	}
+}
+
 func TestDuplicateKeyErrorDoesNotEchoUntrustedData(t *testing.T) {
-	candidate := []byte("{\"SENSITIVE_MARKER\":0,\"SENSITIVE_MARKER\":1}")
+	candidate := []byte("{\"sensitivemarker\":0,\"sensitivemarker\":1}")
 	_, err := ParseReviewedPlan(candidate, false)
-	if err == nil {
+	if err == nil || !strings.Contains(err.Error(), "duplicate JSON object key") {
 		t.Fatal("expected rejection of duplicate object key")
 	}
-	if strings.Contains(err.Error(), "SENSITIVE_MARKER") {
+	if strings.Contains(err.Error(), "sensitivemarker") {
 		t.Fatal("duplicate key error leaked caller-controlled field contents")
 	}
 }
@@ -146,9 +168,9 @@ func TestReviewedPlanScopeAndForceIntent(t *testing.T) {
 }
 
 func TestReviewedPlanRejectsDeeplyNestedJSON(t *testing.T) {
-	nested := strings.Repeat("[", maxJSONDepth+2) + "null" + strings.Repeat("]", maxJSONDepth+2)
-	if _, err := ParseReviewedPlan([]byte(nested), false); err == nil {
-		t.Fatal("unexpectedly accepted unbounded nesting")
+	nested := strings.Repeat("[", maxJSONDepth+2) + "0" + strings.Repeat("]", maxJSONDepth+2)
+	if _, err := ParseReviewedPlan([]byte(nested), false); err == nil || !strings.Contains(err.Error(), "JSON nesting exceeds") {
+		t.Fatalf("expected nesting limit error, got %v", err)
 	}
 }
 
