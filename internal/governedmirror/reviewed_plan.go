@@ -86,6 +86,10 @@ func rejectDuplicateKeys(dec *json.Decoder, depth int) error {
 	if err != nil {
 		return err
 	}
+	// No v2 value is nullable. Decoding null into a bool silently retains false.
+	if token == nil {
+		return fmt.Errorf("null value in reviewed plan")
+	}
 	delim, ok := token.(json.Delim)
 	if !ok {
 		return nil
@@ -102,6 +106,13 @@ func rejectDuplicateKeys(dec *json.Decoder, depth int) error {
 			if !ok {
 				return fmt.Errorf("invalid object key")
 			}
+			// All v2 keys are lowercase ASCII. Reject case-folded aliases
+			// before encoding/json can map them to the same struct field.
+			for _, r := range key {
+				if r < 'a' || r > 'z' {
+					return fmt.Errorf("noncanonical reviewed plan key")
+				}
+			}
 			if _, exists := seen[key]; exists {
 				return fmt.Errorf("duplicate JSON object key")
 			}
@@ -113,6 +124,15 @@ func rejectDuplicateKeys(dec *json.Decoder, depth int) error {
 		end, err := dec.Token()
 		if err != nil {
 			return err
+		}
+		// Only actions have a type. Both fields have valid zero values,
+		// so the typed decoder cannot distinguish omission from presence.
+		if _, action := seen["type"]; action {
+			_, force := seen["force"]
+			_, reason := seen["reason"]
+			if !force || !reason {
+				return fmt.Errorf("reviewed action requires force and reason")
+			}
 		}
 		if end != json.Delim('}') {
 			return fmt.Errorf("invalid object terminator")
