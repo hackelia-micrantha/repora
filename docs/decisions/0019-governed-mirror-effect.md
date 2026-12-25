@@ -4,7 +4,7 @@
 - Date: 2026-10-11
 - Related: #211, #212, #213; #30 / ADR-0018
 - Supersedes: none
-- Implementation: not started; consult `docs/architecture/governed-mirror-reconciliation.md` for the proposed detailed contract
+- Implementation: reviewed-plan parser and test-only model exist. Governed dispatch remains unqualified. See the [single-target decision](../architecture/governed-mirror-reconciliation.md#single-target-decision-for-212) for the proposed first profile.
 
 ## Context
 
@@ -20,7 +20,7 @@ Repora performs trusted prepare: validate exact reviewed plan bytes/identity and
 
 A successful policy decision cannot rewrite plans, infer `--force`, broaden refs, replace leased-force semantics, authorize another action, or bypass Repora's local constraints.
 
-For multi-mirror effects, authorization freshness must hold at each independently consequential push. If that cannot be enforced, the first governed capability is restricted to single-mirror requests; a pre-action-zero check alone is insufficient to prove later-effect authority. Local stale preflight, exact target leases and honest partial-outcome semantics remain mandatory. All provider write credentials remain in a principal unavailable to agents and remote requestors.
+For multi-mirror effects, authorization freshness must hold at each independently consequential push. The first governed profile permits only one mirror. An initial check cannot authorize later pushes. Local stale preflight, exact target leases and honest partial-outcome semantics remain mandatory. All provider write credentials remain in a principal unavailable to agents and remote requestors.
 
 Trusted standalone `repoctl` retains its existing behavior when integration is disabled. An environment claiming **governed** execution must enforce complete mediation outside the request JSON and must not offer a direct agent Git/CLI credential bypass.
 

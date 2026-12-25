@@ -3,6 +3,38 @@
 Status: **Proposed design** under #212; **not implemented**. Runtime Gateway/Anthesis mediation is external to Repora and must be qualified independently before #213 permits real effects.
 Drafted: 2026-10-11
 
+## Single-target decision for #212
+
+This proposed profile limits the first governed proof. It takes precedence over the broader examples below. Force, destructive intent, multiple targets and inline payload alternatives remain outside the profile even when explicitly requested. No new wire format or live capability is approved here.
+
+Use one registered GitLab canonical repository and one existing GitHub downstream default branch. Require exactly one strict fast-forward. Reject missing history, branch creation, deletion, alternate endpoints and target substitution. Equality during observation means zero actions. Equality after review invalidates a pending write. The separately authorized migration seed runs in the opposite direction and grants no ongoing authority.
+
+### What changes the identity of an operation?
+
+| Owner | Input and output | Required check |
+| --- | --- | --- |
+| Gateway | Authenticated request, opaque reviewed-plan reference and expected raw digest → existing request digest | Resolve the service caller and delegated actor separately. Validate issuer, audience, scope, request binding, expiry and nonce. Atomically reserve the request ID with the digest and actor chain and consume the nonce once. |
+| Repora | Trusted review record and inventory → immutable prepared effect | Resolve the reference inside service custody. Hash and strictly parse the same private byte copy. Reject caller paths, options and supplied facts. Bind request and plan digests, actor chain, delegation, inventory revision, repository UID, provider instances, endpoints, refs, both OIDs, action class, execution options and credential scope ID. Prove ancestry from trusted history. |
+| Gateway and Anthesis | Versioned projection → policy request digest and verified decision | Project the trusted prepared digest and external request digest with the effective actor and registered target. Anthesis owns policy evaluation. Repora enforces Git invariants independently. A decision over supplied facts cannot prove those facts current. |
+| Isolated effector | Explicit fresh allow → sealed authorized manifest | Bind the immutable preparation, decision and request identities, authority and policy revisions, approvals and validity interval. Verify bindings before use. Keep secrets outside records. The proposing agent, scheduler and ingress must have no write credential or alternate dispatch path. |
+
+Keep plan bytes outside the Gateway envelope. Do not derive the prepared digest from a decision that itself depends on that digest. A trusted inventory change alone must change both prepared and projected identities even when the external request is unchanged. Before accepting a schema, agree on version identifiers, bounds, canonical encodings and cross-language positive and rejection vectors. Unknown versions or fields fail closed.
+
+### Admission and recovery
+
+1. Authenticate duplicate submissions before status disclosure. Only an exact original binding may read its retained status. Conflicting reuse is denied. A duplicate cannot consume another nonce, continue an approval, claim work or call Git. Any approval continuation uses a distinct trusted path and repeats validation.
+2. After verified authorization, Gateway durably claims once. Bind its operation ID one-to-one to the Repora execution ID and the request, plan, preparation and decision digests in durable INTENT before any Git write attempt. If either record cannot be established, stop.
+3. At dispatch recheck delegation, approval, policy revision, revocation, cancellation, inventory, source and destination. Reject unavailable or stale evidence. Owners must define how changes are fenced through admission and handled in flight. A final read alone leaves a race. Until that boundary is proved, dispatch stays blocked.
+4. Permit only the pinned source commit and destination ref with an explicit expected-old lease after independent strict ancestry verification. Exclude hook injection, URL rewriting, redirects and alternate transports. The lease compares the destination at update time. It cannot freeze the source or fence revocation.
+5. Record no attempt, proven rejection, confirmed change or unresolved outcome. Require an attributable provider response, ref readback and durable linked RESULT before reporting success. A lost response, possible send followed by a crash or failed result persistence leaves the claim unresolved. Reconcile read-only. Tip equality cannot identify the writer. Never automatically replay a claim or use a new ID to bypass an unresolved operation.
+
+### Decision evidence still required
+
+The parser (#226, #244), lease fix (#243) and eleven single-worker test scenarios (#245) are reusable evidence. The test model uses synthetic values. It provides no production authorization or durable concurrency guarantee.
+
+- **#212** needs agreement on trusted preparation, shared projection ownership, effective actor delegation, freshness and credential isolation. Require independent review of the exact decision before changing ADR status.
+- **#213** should exercise the agreed vectors first, then prove denial with zero writes, concurrent duplicate handling, crash recovery on both sides of send and read-only settlement on disposable remotes. A live pilot requires separate authorization.
+
 ## Decision to be reviewed
 
 Admit precisely one Repora effect, `repository.mirror.reconcile` (name provisional until the shared effect registry admits it), through a **sealed, authenticated Capability Gateway client**. Reuse Repora's existing mirror status/plan/apply engine as the domain effector; do not implement Git or provider-mutation logic in the Gateway.
@@ -17,7 +49,7 @@ This composes ADR-0018's optional `pre_apply` authorization intent rather than s
 
 ## First slice and non-goals
 
-Only existing default-branch reconciliation plan **v2** is eligible initially. Mirror targets are the supported GitHub/GitLab/Bitbucket Cloud provider/path identities under a GitLab canonical. A gateway manifest **cannot** introduce new refs, provider provisioning, CI settings, repository creation, projection, promotion, or history rewriting.
+Only existing default-branch reconciliation plan **v2** is eligible initially. The standalone controller supports GitHub, GitLab and Bitbucket Cloud targets under a GitLab canonical. The first governed profile permits one existing GitHub target only. A gateway manifest **cannot** introduce new refs, provider provisioning, CI settings, repository creation, projection, promotion, or history rewriting.
 
 No new `git push --mirror` behavior, arbitrary CLI/shell command, transport URL, repository script, env var, local filesystem path, or credential reference is accepted from a caller as effect parameters.
 
@@ -48,9 +80,9 @@ sequenceDiagram
         G->>P: Dispatch one immutable authorized manifest
         P->>P: Bind authorization + fresh full OID/policy preflight
         P->>P: Persist Git execution INTENT
-        P->>H: Sequential exact push / force-with-lease where reviewed
+        P->>H: One strict fast-forward with explicit expected-old lease
         H-->>P: Remote outcomes
-        P->>P: Persist RESULT + re-observe targets when possible
+        P->>P: Read back target and persist RESULT or record uncertainty
         P-->>G: Effect operation ID + correlated outcomes
         G-->>C: Receipt / status (partial and uncertain preserved)
     end

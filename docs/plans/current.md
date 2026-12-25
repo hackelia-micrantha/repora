@@ -10,7 +10,7 @@ Authority: detailed acceptance and evidence live in GitHub issues; this page is 
 - **Never published:** the historical `v0.2.1` candidate at `6fe22ee2c7accb36e60d2df78fbe3ac59ba48616`. #183 was superseded rather than retargeting or publishing this immutable candidate.
 - **Published v0.3.0 feature surface:** complete Nix/Unix support files; assumption-free local bootstrap lifecycle and read-only discovery; local-only Git storage posture; CI-environment posture v1/v2; flake-first evidence; offline posture-policy conditional applicability v2; and the bounded six-target native Testule observation-map source merged by #196. That source is not normalized Testule Evidence, does not satisfy built-process E2E ingestion, and is not complete Testule qualification. Publication is not evidence that the future control plane is deployed.
 - **Security chain:** #216 / PR #217 first patched the compiler to Go 1.26.9; GO-2026-6809 then required Go 1.26.10, delivered by #223 / merged PR #224 at `f0f092226d4344cf1f9a0eeb27ff770409cda551`. Exact-commit CI, security, Nix, Mise, release packaging and deep validation passed before v0.3.0 publication. Published executable markers were independently checked for Go 1.26.10; historical v0.2.0 archives were not retroactively patched.
-- **End-to-end acceptance:** #211 Gate A is complete from #138 published-binary acceptance plus preserved regression evidence. #221 remains a separate P1 private/private credentialed pilot, not a v0.3 blocker. Gate B governed effects and Gate C broader estate support remain independent future milestones; ADR-0019 is proposed, not runtime authority.
+- **End-to-end acceptance:** #211 Gate A is complete from #138 published-binary acceptance plus preserved regression evidence. #221 closed after the private SSH pilot passed. Gate B governed effects and Gate C broader estate support remain independent future milestones; ADR-0019 is proposed, not runtime authority.
 
 The supported mirror contract remains a **GitLab canonical**, one or more **GitHub, GitLab, or Bitbucket Cloud mirrors**, **default branch only**, exact-plan/OID preflight and honest partial results. Managed README mutation and read-only posture/reporting are separate bounded domains.
 
@@ -33,12 +33,11 @@ Provider-side repository creation remains a separate future capability. If imple
 - The published Linux `repoctl` reported the exact tag/source commit and completed live public GitLab→GitHub status/plan/exact-plan dry-run without remote mutation. A public-provider smoke is **not** the private/private pilot.
 - #218 is **closed as shipped and verified**; P0 release priorities were reconciled before publication. The archive checksum manifest is an integrity check, not signed publisher provenance.
 
-## Immediate next operator gate — #221, private/private real mirroring
+## Operator qualification and next decision
 
-1. Reuse the previously selected verified private/private pair, not an inferred same-name match. Provider API `main` equality is a point-in-time observation, not native Git transport acceptance.
-2. In an approved isolated operator/service context, provision narrow noninteractive read-only GitLab/GitHub transport principals, with secrets kept outside agent/Desktop Commander, `repora.yaml`, Nix store and public logs.
-3. Run independently authenticated `git ls-remote` against both fixed endpoints, then the installed `v0.3.0` `repoctl status → exact plan → apply --dry-run`. Retain binary/config hashes, OIDs, exit codes and sanitized evidence; independently re-observe target heads.
-4. Close #221 only when the native private/private pilot evidence and negative-path coverage are qualified. Any real provider push, canonical-direction decision, or native mirror-setting change is separately authorized; no automatic whole-ref sync is implied.
+The pilot (#221) and three follow-ups (#211) passed isolated default-branch observation with separate read-only deploy keys. The SSH-enabled build at `766a748` reported equal tips, zero planned actions and an exact-plan dry-run with no applied change. The separately authorized one-time seeds do not establish ongoing write access, full-ref parity or cutover. These results apply to the observed snapshots.
+
+Next review the [single-target decision](../architecture/governed-mirror-reconciliation.md#single-target-decision-for-212) under #212. Keep #213 open for runtime proof. No live reconciliation follows from the four observation receipts.
 
 ## Next milestones (not v0.3.0 blockers)
 
