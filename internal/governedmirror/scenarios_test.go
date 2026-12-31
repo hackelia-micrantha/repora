@@ -238,11 +238,11 @@ func TestGovernedScenarios(t *testing.T) {
 	})
 	t.Run("09_lease", func(t *testing.T) {
 		e := readyFixture(t)
-		e.live.tips.Observed = "concurrent"
+		e.live.tips.Observed = strings.Repeat("c", 40)
 		e.attempt("confirmed", true)
 		e.attempt("confirmed", true)
 		check(t, e, "lease-rejected", 1, 1)
-		if e.live.tips.Observed != "concurrent" {
+		if e.live.tips.Observed != strings.Repeat("c", 40) {
 			t.Fatal("overwrote concurrent target")
 		}
 	})

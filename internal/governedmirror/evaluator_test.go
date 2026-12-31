@@ -57,6 +57,8 @@ type evaluator struct {
 	manifest                  projection
 	claims, attempts          int
 	operation, intent, result string
+	sent                      attemptBinding
+	evidence                  settlementEvidence
 }
 
 func (e *evaluator) submit(r submission) string {
@@ -185,30 +187,82 @@ func (e *evaluator) finalCheck() {
 	e.state = "ready"
 }
 
-// The target can move between final observation and the simulated lease.
-// A missing acknowledgement never turns a changed tip into proven success.
-func (e *evaluator) attempt(response string, persist bool) {
+// Synthetic provider and readback records stand in for independently
+// authenticated observations. The caller cannot supply either in production.
+type attemptBinding struct {
+	operation, intent string
+	attempt           int
+	manifest          projection
+}
+
+type providerReceipt struct {
+	binding attemptBinding
+	outcome string
+}
+
+type refReadback struct {
+	binding attemptBinding
+	host    string
+	target  planartifact.Ref
+	oid     string
+}
+
+type settlementEvidence struct {
+	receipt  providerReceipt
+	readback refReadback
+}
+
+func (e *evaluator) readTarget() refReadback {
+	return refReadback{e.sent, e.live.inventory.targetHost, e.live.inventory.target, e.live.tips.Observed}
+}
+
+// The destination can race the last check. Crossing this point consumes
+// the attempt even if no acknowledgement reaches the worker.
+func (e *evaluator) send() providerReceipt {
 	if e.state != "ready" {
-		return
+		return providerReceipt{}
 	}
-	// Only the destination may race the modeled lease. The other facts
-	// must still be valid when the worker advances from the pause point.
 	if !e.freshExceptTarget() || e.manifest != e.project() {
 		e.state = "blocked"
-		return
+		return providerReceipt{}
 	}
 	e.attempts++
+	e.sent = attemptBinding{e.operation, e.intent, e.attempts, e.manifest}
 	e.state = "unresolved"
 	if e.live.tips.Observed != e.effect.old {
-		if response == "confirmed" && persist {
-			e.state = "lease-rejected"
-			e.result = e.intent
-		}
-		return
+		return providerReceipt{e.sent, "lease-rejected"}
 	}
 	e.live.tips.Observed = e.effect.desired
-	if response == "confirmed" && persist {
-		e.result = e.intent
+	return providerReceipt{e.sent, "applied"}
+}
+
+// Recovery can record evidence but cannot send or renew authorization.
+func (e *evaluator) settle(r providerReceipt, b refReadback, persist bool) {
+	if e.state != "unresolved" || !persist || r.binding != e.sent || b.binding != e.sent {
+		return
+	}
+	inv := e.sent.manifest.effect.inventory
+	if b.host != inv.targetHost || b.target != inv.target || !canonicalOID(b.oid) {
+		return
+	}
+	switch r.outcome {
+	case "applied":
+		if b.oid != e.sent.manifest.effect.desired {
+			return
+		}
 		e.state = "settled"
+	case "lease-rejected":
+		e.state = "lease-rejected"
+	default:
+		return
+	}
+	e.evidence = settlementEvidence{r, b}
+	e.result = e.sent.intent
+}
+
+func (e *evaluator) attempt(response string, persist bool) {
+	r := e.send()
+	if response == "confirmed" {
+		e.settle(r, e.readTarget(), persist)
 	}
 }
