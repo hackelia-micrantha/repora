@@ -2,7 +2,6 @@ package governedmirror
 
 import (
 	"bytes"
-	"strings"
 
 	"repoctl/internal/planartifact"
 )
@@ -101,13 +100,7 @@ func (e *evaluator) prepare(raw []byte) {
 	repo := artifact.Repositories[0]
 	a := repo.Actions[0]
 	inv := e.live.inventory
-	// A null Git OID denotes an absent ref even if observations agree.
-	for _, oid := range []string{a.Diff.Observed, a.Diff.Desired} {
-		if strings.Trim(oid, "0") == "" || strings.TrimSpace(oid) != oid || strings.ToLower(oid) != oid {
-			return
-		}
-	}
-	if len(a.Diff.Observed) != len(a.Diff.Desired) || repo.UID != inv.uid || repo.ID != inv.id || a.Source != inv.source || a.Target != inv.target ||
+	if !canonicalOID(a.Diff.Observed) || !canonicalOID(a.Diff.Desired) || repo.UID != inv.uid || repo.ID != inv.id || a.Source != inv.source || a.Target != inv.target ||
 		a.Type != "PUSH_BRANCH" || a.Diff.Observed == a.Diff.Desired || a.Diff != e.live.tips ||
 		!e.live.ancestor || !e.live.current {
 		return

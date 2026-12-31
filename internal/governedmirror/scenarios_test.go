@@ -85,7 +85,7 @@ func TestGovernedScenarios(t *testing.T) {
 		}
 	})
 	t.Run("02_preparation", func(t *testing.T) {
-		for _, name := range []string{"bytes", "force", "second", "missing", "both-missing", "null-oid", "ancestry", "equal", "case-alias", "mixed-width", "path"} {
+		for _, name := range []string{"bytes", "force", "second", "missing", "both-missing", "null-oid", "ancestry", "equal", "case-alias", "mixed-width", "both-64", "path"} {
 			t.Run(name, func(t *testing.T) {
 				e, raw := fixture(t)
 				a, err := planartifact.Parse(raw)
@@ -116,6 +116,10 @@ func TestGovernedScenarios(t *testing.T) {
 					r.Actions[0].Diff.Desired = strings.ToUpper(r.Actions[0].Diff.Observed)
 					e.live.tips = r.Actions[0].Diff
 				case "mixed-width":
+					r.Actions[0].Diff.Desired = strings.Repeat("b", 64)
+					e.live.tips = r.Actions[0].Diff
+				case "both-64":
+					r.Actions[0].Diff.Observed = strings.Repeat("a", 64)
 					r.Actions[0].Diff.Desired = strings.Repeat("b", 64)
 					e.live.tips = r.Actions[0].Diff
 				case "path":

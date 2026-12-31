@@ -1,6 +1,9 @@
 package governedmirror
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestReadOnlySettlement(t *testing.T) {
 	for _, tc := range []struct {
@@ -83,5 +86,20 @@ func TestReadbackRequiresOriginalInventory(t *testing.T) {
 		change(&e.live.inventory)
 		e.settle(receipt, e.readTarget(), true)
 		check(t, e, "unresolved", 1, 1)
+	}
+}
+
+func TestLeaseRejectionRetainsOriginalReadback(t *testing.T) {
+	e := readyFixture(t)
+	e.live.tips.Observed = strings.Repeat("c", 40)
+	receipt := e.send()
+	e.settle(receipt, e.readTarget(), true)
+	check(t, e, "lease-rejected", 1, 1)
+
+	e.live.tips.Observed = e.effect.desired
+	before := *e
+	e.settle(receipt, e.readTarget(), true)
+	if *e != before {
+		t.Fatal("valid replay changed terminal lease-rejection evidence")
 	}
 }
