@@ -16,8 +16,8 @@ func TestReadOnlySettlement(t *testing.T) {
 		{"unknown outcome", func(r *providerReceipt, _ *refReadback) { r.outcome = "unknown" }},
 		{"missing readback", func(_ *providerReceipt, b *refReadback) { *b = refReadback{} }},
 		{"stale readback", func(_ *providerReceipt, b *refReadback) { b.binding.attempt-- }},
-		{"wrong ref", func(_ *providerReceipt, b *refReadback) { b.target.Branch = "other" }},
-		{"wrong host", func(_ *providerReceipt, b *refReadback) { b.host = "other.example" }},
+		{"wrong ref", func(_ *providerReceipt, b *refReadback) { b.inventory.target.Branch = "other" }},
+		{"wrong host", func(_ *providerReceipt, b *refReadback) { b.inventory.targetHost = "other.example" }},
 		{"wrong tip", func(_ *providerReceipt, b *refReadback) { b.oid = b.binding.manifest.effect.old }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -54,5 +54,34 @@ func TestRecoverResultWithoutResend(t *testing.T) {
 	recovered.settle(providerReceipt{}, refReadback{}, true)
 	if recovered != before {
 		t.Fatal("replayed or rewrote settled operation")
+	}
+}
+
+func TestOtherWriterReachedDesiredTip(t *testing.T) {
+	e := readyFixture(t)
+	// Another writer wins after our final observation, before our lease.
+	e.live.tips.Observed = e.effect.desired
+	receipt := e.send()
+	check(t, e, "unresolved", 1, 1)
+	e.settle(providerReceipt{}, e.readTarget(), true)
+	check(t, e, "unresolved", 1, 1)
+	e.settle(receipt, e.readTarget(), true)
+	check(t, e, "lease-rejected", 1, 1)
+	if e.evidence.receipt != receipt || e.evidence.readback.oid != e.effect.desired {
+		t.Fatal("lost the rejection or the independently observed tip")
+	}
+}
+
+func TestReadbackRequiresOriginalInventory(t *testing.T) {
+	for _, change := range []func(*inventory){
+		func(i *inventory) { i.uid = "replacement" },
+		func(i *inventory) { i.id = "replacement" },
+		func(i *inventory) { i.revision = "v2" },
+	} {
+		e := readyFixture(t)
+		receipt := e.send()
+		change(&e.live.inventory)
+		e.settle(receipt, e.readTarget(), true)
+		check(t, e, "unresolved", 1, 1)
 	}
 }

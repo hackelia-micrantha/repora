@@ -39,6 +39,8 @@ linked result. It must never issue another push.
 
 Require an independently attributable provider outcome for that attempt and
 a subsequent observation of the same registered host, repository and ref.
+Compare the independently observed inventory, including its revision and
+repository identity, to detect replacement at an unchanged path.
 A confirmed update requires the desired tip. A confirmed lease rejection
 remains a rejection even if another writer reaches that tip. Missing,
 inconsistent or unpersisted evidence leaves the attempt unresolved. Keep

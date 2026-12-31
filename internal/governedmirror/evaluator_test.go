@@ -201,10 +201,9 @@ type providerReceipt struct {
 }
 
 type refReadback struct {
-	binding attemptBinding
-	host    string
-	target  planartifact.Ref
-	oid     string
+	binding   attemptBinding
+	inventory inventory
+	oid       string
 }
 
 type settlementEvidence struct {
@@ -213,7 +212,7 @@ type settlementEvidence struct {
 }
 
 func (e *evaluator) readTarget() refReadback {
-	return refReadback{e.sent, e.live.inventory.targetHost, e.live.inventory.target, e.live.tips.Observed}
+	return refReadback{e.sent, e.live.inventory, e.live.tips.Observed}
 }
 
 // The destination can race the last check. Crossing this point consumes
@@ -242,7 +241,7 @@ func (e *evaluator) settle(r providerReceipt, b refReadback, persist bool) {
 		return
 	}
 	inv := e.sent.manifest.effect.inventory
-	if b.host != inv.targetHost || b.target != inv.target || !canonicalOID(b.oid) {
+	if b.inventory != inv || !canonicalOID(b.oid) {
 		return
 	}
 	switch r.outcome {
