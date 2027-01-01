@@ -28,6 +28,35 @@ Keep plan bytes outside the Gateway envelope. Do not derive the prepared digest 
 4. Permit only the pinned source commit and destination ref with an explicit expected-old lease after independent strict ancestry verification. Exclude hook injection, URL rewriting, redirects and alternate transports. The lease compares the destination at update time. It cannot freeze the source or fence revocation.
 5. Record no attempt, proven rejection, confirmed change or unresolved outcome. Require an attributable provider response, ref readback and durable linked RESULT before reporting success. A lost response, possible send followed by a crash or failed result persistence leaves the claim unresolved. Reconcile read-only. Tip equality cannot identify the writer. Never automatically replay a claim or use a new ID to bypass an unresolved operation.
 
+### Proposed recovery contract for #212 and #213
+
+The offline model separates a simulated send from settlement. Before send,
+retain the operation, execution, attempt and authorized projection together.
+The projection binds the reviewed plan, actor, inventory, expected old tip,
+desired tip and policy revision. Once send is possible, a missing result
+leaves the attempt unresolved. Recovery may read evidence and append the
+linked result. It must never issue another push.
+
+Require an independently attributable provider outcome for that attempt and
+a subsequent observation of the same registered host, repository and ref.
+Compare the independently observed inventory, including its revision and
+repository identity, to detect replacement at an unchanged path.
+A confirmed update requires the desired tip. A confirmed lease rejection
+remains a rejection even if another writer reaches that tip. Missing,
+inconsistent or unpersisted evidence leaves the attempt unresolved. Keep
+the observations with the result so a duplicate cannot overwrite it.
+
+The proposed evidence bindings are test values only. The merged preparation
+helper and cross-owner projection fixtures do not establish a provider
+receipt mechanism. Before accepting ADR-0019, the owners must identify
+how to authenticate the writer and attempt, prove readback ordering, and
+atomically persist the result across worker restarts. Where the provider
+cannot prove attribution, retain uncertainty for operator review.
+
+Run `go test ./internal/governedmirror` for the transport-free scenarios.
+They simulate persistence and a single worker. Durable storage, concurrent
+claims, effect-time authority and disposable Git still require separate proof.
+
 ### Decision evidence still required
 
 The parser (#226, #244), lease fix (#243) and eleven single-worker test scenarios (#245) are reusable evidence. The test model uses synthetic values. It provides no production authorization or durable concurrency guarantee.
