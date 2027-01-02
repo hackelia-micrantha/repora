@@ -85,7 +85,7 @@ func TestGovernedScenarios(t *testing.T) {
 		}
 	})
 	t.Run("02_preparation", func(t *testing.T) {
-		for _, name := range []string{"bytes", "force", "second", "missing", "both-missing", "null-oid", "ancestry", "equal", "case-alias", "mixed-width", "path"} {
+		for _, name := range []string{"bytes", "force", "second", "missing", "both-missing", "null-oid", "ancestry", "equal", "case-alias", "mixed-width", "both-64", "path"} {
 			t.Run(name, func(t *testing.T) {
 				e, raw := fixture(t)
 				a, err := planartifact.Parse(raw)
@@ -116,6 +116,10 @@ func TestGovernedScenarios(t *testing.T) {
 					r.Actions[0].Diff.Desired = strings.ToUpper(r.Actions[0].Diff.Observed)
 					e.live.tips = r.Actions[0].Diff
 				case "mixed-width":
+					r.Actions[0].Diff.Desired = strings.Repeat("b", 64)
+					e.live.tips = r.Actions[0].Diff
+				case "both-64":
+					r.Actions[0].Diff.Observed = strings.Repeat("a", 64)
 					r.Actions[0].Diff.Desired = strings.Repeat("b", 64)
 					e.live.tips = r.Actions[0].Diff
 				case "path":
@@ -238,11 +242,11 @@ func TestGovernedScenarios(t *testing.T) {
 	})
 	t.Run("09_lease", func(t *testing.T) {
 		e := readyFixture(t)
-		e.live.tips.Observed = "concurrent"
+		e.live.tips.Observed = strings.Repeat("c", 40)
 		e.attempt("confirmed", true)
 		e.attempt("confirmed", true)
 		check(t, e, "lease-rejected", 1, 1)
-		if e.live.tips.Observed != "concurrent" {
+		if e.live.tips.Observed != strings.Repeat("c", 40) {
 			t.Fatal("overwrote concurrent target")
 		}
 	})

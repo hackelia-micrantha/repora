@@ -7,9 +7,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"repoctl/internal/reviewjson"
 
 	"repoctl/internal/planartifact"
+	"repoctl/internal/reviewjson"
 )
 
 const (
@@ -36,28 +36,39 @@ type ReviewedPlan struct {
 // for the reviewed plan's force flag or the existing executor's --force and
 // force-with-lease checks.
 func ParseReviewedPlan(data []byte, destructiveIntent bool) (ReviewedPlan, error) {
-	if len(data) == 0 || len(data) > MaxArtifactBytes {
-		return ReviewedPlan{}, fmt.Errorf("reviewed plan size must be between 1 and %d bytes", MaxArtifactBytes)
-	}
-	if err := reviewjson.Validate(data, canonicalKey, checkActionKeys); err != nil {
-		return ReviewedPlan{}, err
-	}
-	artifact, err := planartifact.Parse(data)
+	artifact, err := parseReviewedArtifact(data, destructiveIntent)
 	if err != nil {
-		return ReviewedPlan{}, fmt.Errorf("reviewed plan: %w", err)
-	}
-	if artifact.Version != planartifact.Version {
-		return ReviewedPlan{}, fmt.Errorf("governed preparation requires v2 plan artifact")
-	}
-	if len(artifact.Repositories) != 1 || len(artifact.Repositories[0].Actions) != 1 {
-		return ReviewedPlan{}, fmt.Errorf("governed preparation requires exactly one repository and one mirror action")
-	}
-	if artifact.Repositories[0].Actions[0].Force && !destructiveIntent {
-		return ReviewedPlan{}, fmt.Errorf("reviewed forced action requires separate explicit destructive intent")
+		return ReviewedPlan{}, err
 	}
 
 	digest := sha256.Sum256(data)
 	return ReviewedPlan{Digest: hex.EncodeToString(digest[:]), RequiresForce: artifact.Repositories[0].Actions[0].Force}, nil
+}
+
+// parseReviewedArtifact is private so parsed action fields cannot escape the
+// exact-byte validation boundary independently of their digest.
+func parseReviewedArtifact(data []byte, destructiveIntent bool) (planartifact.Artifact, error) {
+	if len(data) == 0 || len(data) > MaxArtifactBytes {
+		return planartifact.Artifact{}, fmt.Errorf("reviewed plan size must be between 1 and %d bytes", MaxArtifactBytes)
+	}
+	if err := reviewjson.Validate(data, canonicalKey, checkActionKeys); err != nil {
+		return planartifact.Artifact{}, err
+	}
+	artifact, err := planartifact.Parse(data)
+	if err != nil {
+		return planartifact.Artifact{}, fmt.Errorf("reviewed plan: %w", err)
+	}
+	if artifact.Version != planartifact.Version {
+		return planartifact.Artifact{}, fmt.Errorf("governed preparation requires v2 plan artifact")
+	}
+	if len(artifact.Repositories) != 1 || len(artifact.Repositories[0].Actions) != 1 {
+		return planartifact.Artifact{}, fmt.Errorf("governed preparation requires exactly one repository and one mirror action")
+	}
+	if artifact.Repositories[0].Actions[0].Force && !destructiveIntent {
+		return planartifact.Artifact{}, fmt.Errorf("reviewed forced action requires separate explicit destructive intent")
+	}
+
+	return artifact, nil
 }
 
 func canonicalKey(key string) bool {
