@@ -82,6 +82,9 @@ func run(args []string) int {
 		printUsageError()
 		return 1
 	}
+	if args[0] == "plan-from-mirror" || args[0] == "apply-from-mirror" {
+		return runFromMirror(args[0], args[1:])
+	}
 	if args[0] == "posture" {
 		return runPosture(args[1:])
 	}

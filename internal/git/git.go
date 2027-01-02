@@ -245,18 +245,24 @@ func (Client) ResolveRemoteHeadBranch(repoPath, remote string) (string, error) {
 
 // PushBranch binds a non-destructive action to both reviewed commits. A lease
 // alone permits rewrites, so prove ancestry independently of the plan's force bit.
-func (Client) PushBranch(repoPath, remote, sourceOID, dstBranch, expectedOldOID string) error {
+func (c Client) PushBranch(repoPath, remote, sourceOID, dstBranch, expectedOldOID string) error {
+	_, err := c.PushBranchAttempt(repoPath, remote, sourceOID, dstBranch, expectedOldOID)
+	return err
+}
+
+// PushBranchAttempt also reports whether Git was invoked to push.
+func (Client) PushBranchAttempt(repoPath, remote, sourceOID, dstBranch, expectedOldOID string) (bool, error) {
 	if err := validateConfiguredRemoteDestination(repoPath, remote); err != nil {
-		return err
+		return false, err
 	}
 	if sourceOID == expectedOldOID {
-		return fmt.Errorf("expected a strict fast-forward")
+		return false, fmt.Errorf("expected a strict fast-forward")
 	}
 	// Ignore synthetic ancestry from local replacement objects and grafts.
 	_, err := outputBytesWithInput(repoPath, nil, []gitEnvOverride{{Key: "GIT_GRAFT_FILE", Value: os.DevNull}},
 		"--no-replace-objects", "-c", "core.commitGraph=false", "merge-base", "--is-ancestor", expectedOldOID, sourceOID)
 	if err != nil {
-		return fmt.Errorf("cannot prove fast-forward: %w", err)
+		return false, fmt.Errorf("cannot prove fast-forward: %w", err)
 	}
 	dst := "refs/heads/" + dstBranch
 	// Git tries ref names before object IDs in a push refspec. The ^0
@@ -264,15 +270,15 @@ func (Client) PushBranch(repoPath, remote, sourceOID, dstBranch, expectedOldOID 
 	refspec := sourceOID + "^0:" + dst
 	out, err := output(repoPath, "--no-replace-objects", "push", "--porcelain", "--no-follow-tags", "--recurse-submodules=no", "--force-with-lease="+dst+":"+expectedOldOID, "--", remote, refspec)
 	if err != nil {
-		return err
+		return true, err
 	}
 	// Git exits successfully for an already-current destination even with a stale lease.
 	for _, line := range strings.Split(out, "\n") {
 		if strings.HasPrefix(line, " \t"+refspec+"\t") {
-			return nil
+			return true, nil
 		}
 	}
-	return fmt.Errorf("fast-forward not confirmed for %s; re-observe before retrying", dst)
+	return true, fmt.Errorf("fast-forward not confirmed for %s; re-observe before retrying", dst)
 }
 
 func (Client) ForcePushBranchWithLease(repoPath, remote, srcRef, dstBranch, expectedOldOID string) error {
@@ -317,13 +323,15 @@ func outputContext(parent context.Context, repoPath string, args ...string) (str
 	defer cancel()
 
 	cmd := gitCommandContext(ctx, repoPath, args...)
-	out, err := cmd.CombinedOutput()
+	var diagnostics bytes.Buffer
+	cmd.Stderr = &diagnostics
+	out, err := cmd.Output()
 	if err != nil {
 		command := redactSensitive(strings.Join(args, " "))
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return "", fmt.Errorf("git %s: %w", command, ctxErr)
 		}
-		return "", fmt.Errorf("git %s: %w: %s", command, err, bytes.TrimSpace([]byte(redactSensitive(string(out)))))
+		return "", fmt.Errorf("git %s: %w: %s", command, err, strings.TrimSpace(redactSensitive(diagnostics.String())))
 	}
 	return string(out), nil
 }
@@ -339,6 +347,20 @@ func gitCommandContext(ctx context.Context, repoPath string, args ...string) *ex
 		args = append([]string{"-C", repoPath}, args...)
 	}
 	cmd := exec.CommandContext(ctx, "git", args...)
+	// A caller may be running inside a Git hook. Keep transport credentials
+	// and user policy, but bind repository state to the explicit working directory.
+	cmd.Env = make([]string, 0)
+	for _, item := range os.Environ() {
+		key, _, _ := strings.Cut(item, "=")
+		switch strings.ToUpper(key) {
+		case "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE",
+			"GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+			"GIT_SHALLOW_FILE", "GIT_GRAFT_FILE", "GIT_REPLACE_REF_BASE", "GIT_NAMESPACE",
+			"GIT_QUARANTINE_PATH", "GIT_PREFIX":
+			continue
+		}
+		cmd.Env = append(cmd.Env, item)
+	}
 	configureGitCommand(cmd)
 	return cmd
 }

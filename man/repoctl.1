@@ -34,6 +34,12 @@ Apply current observations or an exact plan artifact.
 Alias for
 .BR apply .
 .TP
+.B plan-from-mirror --repo ID --from PROVIDER:PATH
+Emit a JSON plan for accepting incoming default-branch commits from one configured mirror. Review the source, target, branch tips, and incoming commit IDs. Divergence exits nonzero.
+.TP
+.B apply-from-mirror --plan-file FILE [--dry-run]
+Recheck the selected configuration and both live default branches. Real apply journals intent, performs a strict fast-forward with an exact target lease, and journals the outcome. Only an ahead mirror is eligible.
+.TP
 .B posture
 Collect, converge, and evaluate repository posture evidence. Collector subcommands include
 .BR inventory ,

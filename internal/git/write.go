@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 )
@@ -119,7 +118,7 @@ func outputBytesWithInput(repoPath string, input []byte, overrides []gitEnvOverr
 		cmd.Stdin = bytes.NewReader(input)
 	}
 	if len(overrides) > 0 {
-		cmd.Env = applyGitEnvOverrides(os.Environ(), overrides)
+		cmd.Env = applyGitEnvOverrides(cmd.Env, overrides)
 	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {

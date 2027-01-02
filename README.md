@@ -231,6 +231,20 @@ Mirror identity is provider/path. Configuration order determines deterministic r
 
 After complete preflight, one mirror failure does not prevent later independent mirrors. A valid result may be `APPLIED, FAILED, APPLIED`. Successful earlier mirrors are not rolled back. The command returns nonzero and retry requires a fresh observation and new artifact.
 
+### Accept commits from an ahead mirror
+
+Use the local CLI to review a single mirror's commits before advancing the canonical default branch. Both endpoints must have configured provider/path identities. Select the repository by its config ID and the mirror by its full provider/path. Review the JSON plan and the incoming commits before applying.
+
+```sh
+repoctl plan-from-mirror -f repora.yaml --repo veil --from github:hackelia-micrantha/veil > veil-plan.json
+repoctl apply-from-mirror -f repora.yaml --plan-file veil-plan.json --dry-run
+repoctl apply-from-mirror -f repora.yaml --plan-file veil-plan.json
+```
+
+Only an `AHEAD` plan can update canonical. `EQUAL` and `BEHIND` need no incoming update. `DIVERGED` requires reconciliation and returns a planning error. Apply rejects changed configuration, default branches, or tips. It rechecks the live heads before pushing the reviewed commit with an exact lease on the canonical branch. The two providers cannot lock their branches together. A subsequent mirror update requires a new plan.
+
+Real apply requires canonical write access and records intent and result under the config directory's `.repora/journal/`. A `STALE` or `PREFLIGHT_FAILED` result means the push was never attempted. An `UNCONFIRMED` push requires checking the live canonical tip before retrying. Ordinary `sync` continues to update mirrors from canonical. This command is for reviewed commits in full-repository mirrors; public projections with transformed content require a separate contribution review.
+
 ## Configuration
 
 ```yaml

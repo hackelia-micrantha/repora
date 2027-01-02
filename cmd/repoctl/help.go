@@ -9,6 +9,8 @@ const helpText = `repoctl manages configured Git repository state and read-only 
 
 Usage:
   repoctl <command> [options]
+  repoctl plan-from-mirror -f repora.yaml --repo ID --from PROVIDER:PATH
+  repoctl apply-from-mirror -f repora.yaml --plan-file FILE [--dry-run]
   repoctl posture inventory OWNER/REPO
   repoctl posture docs OWNER/REPO
   repoctl posture hooks OWNER/REPO
@@ -37,6 +39,8 @@ Commands:
   plan     show planned mirror updates or export an executable artifact
   apply    apply current observations or an exact plan artifact
   sync     alias for apply
+  plan-from-mirror  review incoming commits from one selected mirror
+  apply-from-mirror fast-forward canonical using an exact reviewed plan
   posture  collect, converge, and evaluate read-only repository posture evidence
   bootstrap  initialize, inspect, plan, apply, and discover assumption-free repository bootstrap state
   plan-readme  review managed README changes or export the exact managed-artifact plan
