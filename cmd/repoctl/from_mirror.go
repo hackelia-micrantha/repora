@@ -47,18 +47,13 @@ func fromMirror(command string, args []string, out io.Writer) error {
 		if planFile == "" {
 			return fmt.Errorf("--plan-file is required")
 		}
-		f, err := os.Open(planFile)
+		data, err := os.ReadFile(planFile)
 		if err != nil {
 			return err
 		}
-		defer f.Close()
-		dec := json.NewDecoder(f)
-		dec.DisallowUnknownFields()
-		if err = dec.Decode(&reviewed); err != nil {
+		reviewed, err = promotion.ParsePlan(data)
+		if err != nil {
 			return err
-		}
-		if err = dec.Decode(new(any)); err != io.EOF {
-			return fmt.Errorf("unexpected data after plan")
 		}
 		if reviewed.Kind != promotion.Kind || reviewed.Version != 1 {
 			return fmt.Errorf("expected a version 1 fast-forward-from-mirror plan")
@@ -115,17 +110,13 @@ func fromMirror(command string, args []string, out io.Writer) error {
 		return fmt.Errorf("record promotion intent: %w", err)
 	}
 	fmt.Fprintln(os.Stderr, "Promotion intent:", intent)
-	pushErr := session.Execute(reviewed)
-	outcome := "APPLIED"
-	if pushErr != nil {
-		outcome = "UNCONFIRMED"
-	}
+	outcome, pushErr := session.Execute(reviewed)
 	result, err := writer.WritePromotion(id, journal.PhaseResult, reviewed, outcome)
 	if err != nil {
 		return errors.Join(pushErr, fmt.Errorf("record promotion result after execution: %w; inspect canonical before retry", err))
 	}
 	if pushErr != nil {
-		return fmt.Errorf("promotion unconfirmed (%s): %w", result, pushErr)
+		return fmt.Errorf("promotion %s (%s): %w", outcome, result, pushErr)
 	}
 	_, err = fmt.Fprintf(out, "Fast-forwarded %s %s to %s (%s)\n", p.Target.Identity, p.Target.Branch, p.Source.OID, result)
 	return err

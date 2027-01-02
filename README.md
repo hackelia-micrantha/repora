@@ -243,7 +243,7 @@ repoctl apply-from-mirror -f repora.yaml --plan-file veil-plan.json
 
 Only an `AHEAD` plan can update canonical. `EQUAL` and `BEHIND` need no incoming update. `DIVERGED` requires reconciliation and returns a planning error. Apply rejects changed configuration, default branches, or tips. It rechecks the live heads before pushing the reviewed commit with an exact lease on the canonical branch. The two providers cannot lock their branches together. A subsequent mirror update requires a new plan.
 
-Real apply requires canonical write access and records intent and result under the config directory's `.repora/journal/`. If a push is unconfirmed, inspect the live canonical tip before retrying. Ordinary `sync` continues to update mirrors from canonical. This command is for reviewed commits in full-repository mirrors; public projections with transformed content require a separate contribution review.
+Real apply requires canonical write access and records intent and result under the config directory's `.repora/journal/`. A `STALE` or `PREFLIGHT_FAILED` result means the push was never attempted. An `UNCONFIRMED` push requires checking the live canonical tip before retrying. Ordinary `sync` continues to update mirrors from canonical. This command is for reviewed commits in full-repository mirrors; public projections with transformed content require a separate contribution review.
 
 ## Configuration
 

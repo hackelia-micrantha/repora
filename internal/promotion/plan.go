@@ -2,10 +2,13 @@
 package promotion
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
+	"repoctl/internal/reviewjson"
 	"strings"
 
 	"repoctl/internal/config"
@@ -34,6 +37,25 @@ type Plan struct {
 	Target        Endpoint     `json:"target"`
 	State         status.State `json:"mirrorState"`
 	Incoming      []string     `json:"incomingCommits"`
+}
+
+// ParsePlan requires the exact JSON field names before Go decodes the plan.
+func ParsePlan(data []byte) (Plan, error) {
+	validKey := func(key string) bool {
+		switch key {
+		case "planDigest", "kind", "version", "repo", "uid", "configurationDigest", "source", "target", "mirrorState", "incomingCommits", "identity", "branch", "oid":
+			return true
+		}
+		return false
+	}
+	if err := reviewjson.Validate(data, validKey, nil); err != nil {
+		return Plan{}, err
+	}
+	var p Plan
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	err := dec.Decode(&p)
+	return p, err
 }
 
 type Session struct {
@@ -128,6 +150,8 @@ func (p Plan) CheckReviewed(reviewed Plan) error {
 	return nil
 }
 
+var ErrStaleHead = errors.New("default branch changed; review a new plan")
+
 func (s Session) CheckHeads(p Plan) error {
 	for _, endpoint := range []struct {
 		name string
@@ -138,19 +162,38 @@ func (s Session) CheckHeads(p Plan) error {
 			return err
 		}
 		if h != endpoint.head {
-			return fmt.Errorf("stale %s default branch; review a new plan", endpoint.name)
+			return fmt.Errorf("%s: %w", endpoint.name, ErrStaleHead)
 		}
 	}
 	return nil
 }
 
+type Outcome string
+
+const (
+	Applied         Outcome = "APPLIED"
+	Stale           Outcome = "STALE"
+	PreflightFailed Outcome = "PREFLIGHT_FAILED"
+	Unconfirmed     Outcome = "UNCONFIRMED"
+)
+
 // The caller must persist intent and check the reviewed plan before execution.
-func (s Session) Execute(p Plan) error {
+func (s Session) Execute(p Plan) (Outcome, error) {
 	if p.State != status.StateAhead {
-		return fmt.Errorf("mirror is not ahead")
+		return PreflightFailed, fmt.Errorf("mirror is not ahead")
 	}
 	if err := s.CheckHeads(p); err != nil {
-		return err
+		if errors.Is(err, ErrStaleHead) {
+			return Stale, err
+		}
+		return PreflightFailed, err
 	}
-	return s.Git.PushBranch(s.Dir, targetRemote, p.Source.OID, p.Target.Branch, p.Target.OID)
+	attempted, err := s.Git.PushBranchAttempt(s.Dir, targetRemote, p.Source.OID, p.Target.Branch, p.Target.OID)
+	if err != nil {
+		if attempted {
+			return Unconfirmed, err
+		}
+		return PreflightFailed, err
+	}
+	return Applied, nil
 }
